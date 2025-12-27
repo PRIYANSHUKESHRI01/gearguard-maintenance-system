@@ -1,7 +1,9 @@
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { markEquipmentAsScrapped } from '@/lib/actions';
 
 interface EquipmentRowActionsProps {
   equipment: {
@@ -13,7 +15,9 @@ interface EquipmentRowActionsProps {
 
 export default function EquipmentRowActions({ equipment }: EquipmentRowActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -29,6 +33,23 @@ export default function EquipmentRowActions({ equipment }: EquipmentRowActionsPr
       };
     }
   }, [isOpen]);
+
+  const handleScrapEquipment = async () => {
+    setIsLoading(true);
+    try {
+      await markEquipmentAsScrapped(equipment.id);
+      setIsOpen(false);
+      router.refresh();
+    } catch (error) {
+      console.error('Error scrapping equipment:', error);
+      setIsLoading(false);
+    }
+  };
+
+  const handleViewMaintenance = () => {
+    router.push(`/requests?equipment=${equipment.id}`);
+    setIsOpen(false);
+  };
 
   return (
     <div className="relative" ref={menuRef}>
@@ -72,10 +93,7 @@ export default function EquipmentRowActions({ equipment }: EquipmentRowActionsPr
           </Link>
 
           <button
-            onClick={() => {
-              // This would open a view for maintenance requests
-              setIsOpen(false);
-            }}
+            onClick={handleViewMaintenance}
             className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-amber-50 hover:text-amber-700 flex items-center transition-colors border-b border-gray-100"
             disabled={equipment.isScrapped}
             style={equipment.isScrapped ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
@@ -99,11 +117,9 @@ export default function EquipmentRowActions({ equipment }: EquipmentRowActionsPr
 
           {!equipment.isScrapped && (
             <button
-              onClick={() => {
-                // This would open a dialog to mark as scrapped
-                setIsOpen(false);
-              }}
-              className="w-full text-left px-4 py-3 text-sm text-red-700 hover:bg-red-50 flex items-center transition-colors"
+              onClick={handleScrapEquipment}
+              disabled={isLoading}
+              className="w-full text-left px-4 py-3 text-sm text-red-700 hover:bg-red-50 flex items-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg
                 className="w-4 h-4 mr-3"
@@ -118,7 +134,7 @@ export default function EquipmentRowActions({ equipment }: EquipmentRowActionsPr
                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                 />
               </svg>
-              Mark as Scrapped
+              {isLoading ? 'Scrapping...' : 'Mark as Scrapped'}
             </button>
           )}
         </div>

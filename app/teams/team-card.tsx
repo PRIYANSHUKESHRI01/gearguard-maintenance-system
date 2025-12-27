@@ -17,10 +17,10 @@ export default function TeamCard({ team }: TeamCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Get unique departments for context
-  const departments = Array.from(
+  const departments = team.equipment ? Array.from(
     new Set(team.equipment.map((e) => e.department))
-  ).filter(Boolean);
-  const equipmentCount = team.equipment.length;
+  ).filter(Boolean) : [];
+  const equipmentCount = team.equipment ? team.equipment.length : 0;
 
   const getAvatarColor = (index: number) => {
     const colors = [

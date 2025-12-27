@@ -11,9 +11,10 @@ export const dynamic = 'force-dynamic';
 export default async function EquipmentDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const equipment = await getEquipmentById(params.id);
+  const { id } = await params;
+  const equipment = await getEquipmentById(id);
 
   if (!equipment) {
     notFound();

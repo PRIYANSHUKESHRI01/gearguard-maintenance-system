@@ -45,6 +45,29 @@ export async function getEquipmentById(id: string) {
   });
 }
 
+export async function markEquipmentAsScrapped(equipmentId: string) {
+  const equipment = await prisma.equipment.findUnique({
+    where: { id: equipmentId },
+  });
+
+  if (!equipment) {
+    throw new Error('Equipment not found');
+  }
+
+  const updatedEquipment = await prisma.equipment.update({
+    where: { id: equipmentId },
+    data: { isScrapped: true },
+    include: {
+      maintenanceTeam: true,
+    },
+  });
+
+  revalidatePath('/equipment');
+  revalidatePath(`/equipment/${equipmentId}`);
+  
+  return updatedEquipment;
+}
+
 // ============================================================================
 // MAINTENANCE TEAM ACTIONS
 // ============================================================================
