@@ -1,0 +1,85 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Equipment {
+  id                  String              @id @default(cuid())
+  name                String
+  serialNumber        String              @unique
+  department          String
+  assignedEmployee    String
+  location            String
+  purchaseDate        DateTime
+  warrantyEndDate     DateTime
+  maintenanceTeamId   String
+  isScrapped          Boolean             @default(false)
+  createdAt           DateTime            @default(now())
+  
+  maintenanceTeam     MaintenanceTeam     @relation(fields: [maintenanceTeamId], references: [id])
+  maintenanceRequests MaintenanceRequest[]
+  
+  @@index([maintenanceTeamId])
+  @@index([isScrapped])
+}
+
+model MaintenanceTeam {
+  id                  String              @id @default(cuid())
+  name                String              @unique
+  
+  technicians         Technician[]
+  equipment           Equipment[]
+  maintenanceRequests MaintenanceRequest[]
+}
+
+model Technician {
+  id                  String              @id @default(cuid())
+  name                String
+  teamId              String
+  
+  team                MaintenanceTeam     @relation(fields: [teamId], references: [id])
+  maintenanceRequests MaintenanceRequest[]
+  
+  @@index([teamId])
+}
+
+enum RequestType {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+enum RequestStatus {
+  NEW
+  IN_PROGRESS
+  REPAIRED
+  SCRAP
+}
+
+model MaintenanceRequest {
+  id                    String        @id @default(cuid())
+  subject               String
+  type                  RequestType
+  equipmentId           String
+  maintenanceTeamId     String
+  assignedTechnicianId  String?
+  scheduledDate         DateTime?
+  durationHours         Float?
+  status                RequestStatus @default(NEW)
+  createdAt             DateTime      @default(now())
+  
+  equipment             Equipment           @relation(fields: [equipmentId], references: [id])
+  maintenanceTeam       MaintenanceTeam     @relation(fields: [maintenanceTeamId], references: [id])
+  assignedTechnician    Technician?         @relation(fields: [assignedTechnicianId], references: [id])
+  
+  @@index([equipmentId])
+  @@index([maintenanceTeamId])
+  @@index([assignedTechnicianId])
+  @@index([status])
+  @@index([scheduledDate])
+}
